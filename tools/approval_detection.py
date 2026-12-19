@@ -394,6 +394,15 @@ DANGEROUS_PATTERNS = [
     # with auto-approve. Same unpaired-door rationale as #14639 / the sed-tee-redirect pairing on these
     # targets. `authorized_keys` after the `~/.ssh/` fragment).
     (rf'\b(cp|mv|install)\b.*\s["\']?{_SENSITIVE_WRITE_TARGET}[^\s"\']*["\']?{_COMMAND_TAIL}', "copy/move file into sensitive credential/SSH/shell-rc path"),
+    # curl/wget/ln/rsync OVERWRITING the same sensitive destinations — same unpaired-write-verb
+    # class as the cp/mv/install gap above. tee/redirect and cp/mv/install already gate these
+    # paths, but `curl -o ~/.ssh/authorized_keys`, `wget -O ~/.hermes/.env`, `ln -sf … ~/.ssh/…`,
+    # and `rsync … ~/.ssh/` were auto-approved.
+    (rf'\b(?:curl|wget)\b.*(?:\s-o|\s--output|\s-O|\s--output-document)[= ]["\']?{_SENSITIVE_WRITE_TARGET}', "download into sensitive credential/SSH/shell-rc path"),
+    (rf'\b(?:curl|wget)\b.*(?:\s-o|\s--output|\s-O|\s--output-document)[= ]["\']?{_PROJECT_SENSITIVE_WRITE_TARGET}["\']?{_WRITE_TARGET_BOUNDARY}', "download into project env/config file"),
+    (rf'\b(?:curl|wget)\b.*(?:\s-o|\s--output|\s-O|\s--output-document)[= ]["\']?{_SYSTEM_CONFIG_PATH}', "download into system config path"),
+    (rf'\bln\b(?:\s+-[^\s]*)*\s+[^\s]+\s+["\']?{_SENSITIVE_WRITE_TARGET}', "symlink into sensitive credential/SSH/shell-rc path"),
+    (rf'\brsync\b.*["\']?{_SENSITIVE_WRITE_TARGET}[^\s"\']*["\']?{_COMMAND_TAIL}', "rsync into sensitive credential/SSH/shell-rc path"),
     # In-place edits mutate the file directly, bypassing redirection/tee/cp coverage; gate the same
     # startup/credential files.
     (rf'\bsed\s+-[^\s]*i.*(?:{_USER_SENSITIVE_WRITE_TARGET})[^\s"\']*', "in-place edit of sensitive credential/SSH/shell-rc path"),

